@@ -1,0 +1,4 @@
+.idea
+dist
+setup.cfg
+src/aifund.egg-info
