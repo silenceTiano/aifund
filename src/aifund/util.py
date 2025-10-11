@@ -4,17 +4,18 @@
 @Author  ：Jinyi Zhang
 @Date    ：2022/9/29 20:28
 """
-import time
-import requests
-import pandas as pd
 from pathlib import Path
+
+import pandas as pd
+import requests
 from py_mini_racer import py_mini_racer
 
 # 东方财富网网页请求头
 request_header = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 6.3; WOW64; Trident/7.0; Touch; rv:11.0) like Gecko',
     'Accept': '*/*',
-    'Accept-Language': 'zh-CN,zh;q=0.8,zh-TW;q=0.7,zh-HK;q=0.5,en-US;q=0.3,en;q=0.2'}
+    'Accept-Language': 'zh-CN,zh;q=0.8,zh-TW;q=0.7,zh-HK;q=0.5,en-US;q=0.3,en;q=0.2'
+}
 
 session = requests.Session()
 
@@ -114,57 +115,6 @@ code_id_dict = {
     '巴西BOVESPA': '100.BVSP', '巴西指数': '100.BVSP',
     '墨西哥BOLSA': '100.MXX', '墨西哥指数': '100.MXX',
     '俄罗斯RTS': '100.RTS', '俄罗斯指数': '100.RTS',
-}
-
-js_str = """
-    function mcode(input) {  
-                var keyStr = "ABCDEFGHIJKLMNOP" + "QRSTUVWXYZabcdef" + "ghijklmnopqrstuv"   + "wxyz0123456789+/" + "=";  
-                var output = "";  
-                var chr1, chr2, chr3 = "";  
-                var enc1, enc2, enc3, enc4 = "";  
-                var i = 0;  
-                do {  
-                    chr1 = input.charCodeAt(i++);  
-                    chr2 = input.charCodeAt(i++);  
-                    chr3 = input.charCodeAt(i++);  
-                    enc1 = chr1 >> 2;  
-                    enc2 = ((chr1 & 3) << 4) | (chr2 >> 4);  
-                    enc3 = ((chr2 & 15) << 2) | (chr3 >> 6);  
-                    enc4 = chr3 & 63;  
-                    if (isNaN(chr2)) {  
-                        enc3 = enc4 = 64;  
-                    } else if (isNaN(chr3)) {  
-                        enc4 = 64;  
-                    }  
-                    output = output + keyStr.charAt(enc1) + keyStr.charAt(enc2)  
-                            + keyStr.charAt(enc3) + keyStr.charAt(enc4);  
-                    chr1 = chr2 = chr3 = "";  
-                    enc1 = enc2 = enc3 = enc4 = "";  
-                } while (i < input.length);  
-          
-                return output;  
-            }  
-"""
-random_time_str = str(int(time.time()))
-js_code = py_mini_racer.MiniRacer()
-js_code.eval(js_str)
-mcode = js_code.call("mcode", random_time_str)
-
-# 巨潮信息网站网页请求头
-cn_headers = {
-    "Accept": "*/*",
-    "Accept-Encoding": "gzip, deflate",
-    "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-    "Cache-Control": "no-cache",
-    "Content-Length": "0",
-    "Host": "webapi.cninfo.com.cn",
-    "mcode": mcode,
-    "Origin": "http://webapi.cninfo.com.cn",
-    "Pragma": "no-cache",
-    "Proxy-Connection": "keep-alive",
-    "Referer": "http://webapi.cninfo.com.cn/",
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/93.0.4577.63 Safari/537.36",
-    "X-Requested-With": "XMLHttpRequest",
 }
 
 ths_code_name = {
@@ -499,10 +449,11 @@ def get_code_id(code):
 
 
 def trans_num(df, ignore_cols):
-    '''df为需要转换数据类型的dataframe
+    """
+    df为需要转换数据类型的dataframe
     ignore_cols为dataframe中忽略要转换的列名的list
     如ignore_cols=['代码','名称','所处行业']
-    '''
+    """
     trans_cols = list(set(df.columns) - set(ignore_cols))
     df[trans_cols] = df[trans_cols].apply(lambda s: pd.to_numeric(s, errors='coerce'))
     return df
