@@ -1,13 +1,16 @@
+import math
+import time
 from datetime import datetime
 
 import multitasking
 import pandas as pd
+import requests
 from func_timeout import func_set_timeout
 from jsonpath import jsonpath
 from retry import retry
 from tqdm import tqdm
 
-from .util import session, request_header, get_code_id, trans_num
+from .util import session, request_header, get_code_id, trans_num, get_tqdm
 
 
 # 获取单只或多只证券（股票、基金、债券、期货)的收盘价格dataframe
@@ -184,3 +187,72 @@ def get_1min_data(code, n=5):
     ignore_cols = ['name', 'code']
     df = trans_num(df, ignore_cols)
     return df
+
+
+def fund_etf_fund_info_em(
+        fund: str = "511280",
+        start_date: str = "20000101",
+        end_date: str = "20500101",
+) -> pd.DataFrame:
+    """
+    每天基金的净值以及累计净值和增长率
+    https://fundf10.eastmoney.com/jjjz_511280.html
+    :param fund: 场内交易基金代码, 可以通过 fund_etf_fund_daily_em 来获取
+    :type fund: str
+    :param start_date: 开始统计时间
+    :type start_date: str
+    :param end_date: 结束统计时间
+    :type end_date: str
+    :return: 东方财富网站-天天基金网-基金数据-场内交易基金-历史净值明细
+    :rtype: pandas.DataFrame
+    """
+    url = "https://api.fund.eastmoney.com/f10/lsjz"
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+                      "Chrome/80.0.3987.149 Safari/537.36",
+        "Referer": f"https://fundf10.eastmoney.com/jjjz_{fund}.html",
+    }
+    params = {
+        "fundCode": fund,
+        "pageIndex": "1",
+        "pageSize": "20",
+        "startDate": "-".join([start_date[:4], start_date[4:6], start_date[6:]]),
+        "endDate": "-".join([end_date[:4], end_date[4:6], end_date[6:]]),
+        "_": round(time.time() * 1000),
+    }
+    r = requests.get(url, params=params, headers=headers)
+    data_json = r.json()
+    total_page = math.ceil(data_json["TotalCount"] / 20)
+    df_list = []
+    tqdm = get_tqdm()
+    for page in tqdm(range(1, total_page + 1), leave=False):
+        params.update({"pageIndex": page})
+        r = requests.get(url, params=params, headers=headers)
+        data_json = r.json()
+        temp_df = pd.DataFrame(data_json["Data"]["LSJZList"])
+        df_list.append(temp_df)
+    big_df = pd.concat(df_list)
+    big_df.columns = [
+        "净值日期",
+        "单位净值",
+        "累计净值",
+        "_",
+        "_",
+        "_",
+        "日增长率",
+        "申购状态",
+        "赎回状态",
+        "_",
+        "_",
+        "_",
+        "_",
+    ]
+    big_df = big_df[
+        ["净值日期", "单位净值", "累计净值", "日增长率", "申购状态", "赎回状态"]
+    ]
+    big_df["净值日期"] = pd.to_datetime(big_df["净值日期"], errors="coerce").dt.date
+    big_df["单位净值"] = pd.to_numeric(big_df["单位净值"], errors="coerce")
+    big_df["累计净值"] = pd.to_numeric(big_df["累计净值"], errors="coerce")
+    big_df["日增长率"] = pd.to_numeric(big_df["日增长率"], errors="coerce")
+    big_df.sort_values(["净值日期"], inplace=True, ignore_index=True)
+    return big_df
