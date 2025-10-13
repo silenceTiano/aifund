@@ -20,7 +20,7 @@ except Exception as e:
 from . import collect
 from . import util
 
-from .collect import etf_daily
+from .collect import etf_daily, get_price
 from .util import get_code_id, trans_num  # 替换为你的函数名
 
 # 定义 __all__，提示哪些是公开接口
@@ -28,6 +28,7 @@ __all__ = [
     "collect",
     "util",
     "etf_daily",
+    "get_price",
     "get_code_id",
     "trans_num"
 ]
