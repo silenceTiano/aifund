@@ -22,3 +22,4 @@ from . import util
 
 from .collect import *
 from .util import get_code_id, trans_num  # 替换为你的函数名
+from .chart import stock_chart

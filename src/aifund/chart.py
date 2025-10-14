@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 from pyecharts import options as opts
 from pyecharts.charts import Kline, Line, Bar, Grid
+from pathlib import Path
 
 
 class StockKlineChart:
@@ -226,13 +227,13 @@ class StockKlineChart:
         bar_macd = (
             Bar()
             .add_xaxis(self.dates)
-            .add_yaxis("MACD", df["MACD"].round(2).tolist(), yaxis_index=2)
+            .add_yaxis("MACD", self.df["MACD"].round(2).tolist(), yaxis_index=2)
         )
         line_dif = (
             Line()
             .add_xaxis(self.dates)
-            .add_yaxis("DIF", df["DIF"].round(2).tolist(), is_smooth=True)
-            .add_yaxis("DEA", df["DEA"].round(2).tolist(), is_smooth=True)
+            .add_yaxis("DIF", self.df["DIF"].round(2).tolist(), is_smooth=True)
+            .add_yaxis("DEA", self.df["DEA"].round(2).tolist(), is_smooth=True)
         )
         bar_macd.overlap(line_dif)
 
@@ -240,7 +241,7 @@ class StockKlineChart:
         line_rsi = (
             Line()
             .add_xaxis(self.dates)
-            .add_yaxis("RSI(14)", df["RSI"].round(2).tolist(), is_smooth=True)
+            .add_yaxis("RSI(14)", self.df["RSI"].round(2).tolist(), is_smooth=True)
         )
 
         # ================== 组合图表 ==================
@@ -265,18 +266,37 @@ class StockKlineChart:
         print(f"K 线图已保存为 {file_path}")
 
 
-if __name__ == '__main__':
+def normalize_file_path(file_path: str = "stock_kline.html", code: str = "000001") -> str:
+    p = Path(file_path)
+
+    # 如果传的是目录（无扩展名）
+    if p.suffix == "":
+        # 确保最后路径为目录，然后添加默认文件名
+        p = p / "stock_kline.html"
+
+    # 取文件名与扩展名
+    stem, suffix = p.stem, p.suffix
+
+    # 在文件名后面追加 code
+    new_name = f"{stem}_{code}{suffix}"
+
+    # 返回完整路径
+    return str(p.with_name(new_name))
+
+
+def stock_chart(code="159915", start_date="20230101", end_date="20251201", adjust="qfq", file_path: str = "stock_kline.html"):
     import akshare as ak
 
     # 获取股票数据
     df = ak.stock_zh_a_hist(
-        symbol="159915",  # 股票代码
+        symbol=code,  # 股票代码
         period="daily",  # 日线数据
-        start_date="20230101",  # 起始日期
-        end_date="20251201",  # 结束日期
-        adjust="qfq"  # 前复权处理
+        start_date=start_date,  # 起始日期
+        end_date=end_date,  # 结束日期
+        adjust=adjust  # 前复权处理
     )
 
+    file_path = normalize_file_path(file_path, code)
     # 创建 K 线图实例
-    stock_chart = StockKlineChart(df=df, stock_code="159915")
-    stock_chart.render()
+    _chart = StockKlineChart(df=df, stock_code=code)
+    _chart.render(file_path)
