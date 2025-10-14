@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 from pyecharts import options as opts
 from pyecharts.charts import Kline, Line, Bar, Grid
@@ -79,6 +80,26 @@ class StockKlineChart:
             axis=1
         )
         self.df['index_vol'] = range(len(self.df))  # 给成交量数据添加索引
+        self.macd_()
+        self.rsi_()
+
+    def macd_(self):
+        # MACD (12,26,9)
+        ema12 = self.df["收盘"].ewm(span=12, adjust=False).mean()
+        ema26 = self.df["收盘"].ewm(span=26, adjust=False).mean()
+        self.df["DIF"] = ema12 - ema26
+        self.df["DEA"] = self.df["DIF"].ewm(span=9, adjust=False).mean()
+        self.df["MACD"] = 2 * (self.df["DIF"] - self.df["DEA"])
+
+    def rsi_(self):
+        # RSI(14)
+        delta = self.df["收盘"].diff()
+        gain = np.where(delta > 0, delta, 0)
+        loss = np.where(delta < 0, -delta, 0)
+        avg_gain = pd.Series(gain).rolling(14).mean()
+        avg_loss = pd.Series(loss).rolling(14).mean()
+        rs = avg_gain / avg_loss
+        self.df["RSI"] = 100 - (100 / (1 + rs))
 
     def create_chart(self):
         """ 生成 K 线图表 """
@@ -93,7 +114,9 @@ class StockKlineChart:
                 y_axis=self.kline_data,  # K 线数据（开盘、收盘、最低、最高）
                 itemstyle_opts=opts.ItemStyleOpts(
                     color=self.color_up,  # 阳线颜色
-                    color0=self.color_down  # 阴线颜色
+                    color0=self.color_down,  # 阴线颜色
+                    border_color="#ef232a",
+                    border_color0="#14b143"
                 )
             )
             .set_global_opts(
@@ -175,7 +198,6 @@ class StockKlineChart:
                 series_name="成交量",
                 y_axis=self.df[['index_vol', '成交量', 'color']].values.tolist(),
                 label_opts=opts.LabelOpts(is_show=False),  # 隐藏标签
-
             )
             .set_global_opts(
                 xaxis_opts=opts.AxisOpts(
@@ -200,6 +222,27 @@ class StockKlineChart:
             )
         )
 
+        # ========== MACD ==========
+        bar_macd = (
+            Bar()
+            .add_xaxis(self.dates)
+            .add_yaxis("MACD", df["MACD"].round(2).tolist(), yaxis_index=2)
+        )
+        line_dif = (
+            Line()
+            .add_xaxis(self.dates)
+            .add_yaxis("DIF", df["DIF"].round(2).tolist(), is_smooth=True)
+            .add_yaxis("DEA", df["DEA"].round(2).tolist(), is_smooth=True)
+        )
+        bar_macd.overlap(line_dif)
+
+        # ========== RSI ==========
+        line_rsi = (
+            Line()
+            .add_xaxis(self.dates)
+            .add_yaxis("RSI(14)", df["RSI"].round(2).tolist(), is_smooth=True)
+        )
+
         # ================== 组合图表 ==================
         grid = (
             Grid(init_opts=opts.InitOpts(
@@ -209,6 +252,8 @@ class StockKlineChart:
             ))
             .add(overlap_kline, grid_opts=opts.GridOpts(pos_top="10%", height="60%", pos_left="30px", pos_right="10px"))
             .add(vol_bar, grid_opts=opts.GridOpts(pos_top="73%", height="20%", pos_left="30px", pos_right="10px"))
+            .add(bar_macd, grid_opts=opts.GridOpts(pos_left="8%", pos_right="8%", pos_top="66%", height="15%"))
+            .add(line_rsi, grid_opts=opts.GridOpts(pos_left="8%", pos_right="8%", pos_top="84%", height="12%"))
         )
 
         return grid
