@@ -8,15 +8,55 @@ class StockKlineChart:
         """
         初始化 K 线图表对象
 
-        :param df: 股票数据 DataFrame（包含“日期”，“开盘”，“收盘”，“最低”，“最高”，“成交量”）
+        :param df: 股票数据 DataFrame
+                    可包含中文或英文列名:
+                    中文: 日期, 开盘, 收盘, 最低, 最高, 成交量
+                    英文: date, open, close, low, high, vol
         :param stock_code: 股票代码
         """
-        self.df = df.sort_values("日期")  # 按日期排序，确保数据按时间顺序排列
-        self.stock_code = stock_code  # 股票代码
-        self.color_up = "#ef232a"  # 阳线（上涨）颜色
-        self.color_down = "#14b143"  # 阴线（下跌）颜色
-        self.ma_periods = [5, 10, 20]  # 移动平均线周期
-        self.ma_colors = {5: "#FF0000", 10: "#0000FF", 20: "#00FF00"}  # 均线颜色
+        self.df = df.copy()
+        self.stock_code = stock_code
+
+        # 自动统一列名为中文
+        self._normalize_columns()
+
+        # 按日期排序，确保数据按时间顺序排列
+        self.df = self.df.sort_values("日期")
+
+        # 样式参数
+        self.color_up = "#ef232a"  # 阳线颜色
+        self.color_down = "#14b143"  # 阴线颜色
+        self.ma_periods = [5, 10, 20]
+        self.ma_colors = {5: "#FF0000", 10: "#0000FF", 20: "#00FF00"}
+
+    # === 新增：列名自动适配函数 ===
+    def _normalize_columns(self):
+        """
+        自动检测并统一列名为中文
+        """
+        mapping = {
+            "date": "日期",
+            "open": "开盘",
+            "close": "收盘",
+            "low": "最低",
+            "high": "最高",
+            "vol": "成交量",
+            "turnover": "成交额",  # 备用，不强制要求
+            "code": "代码",
+            "name": "名称"
+        }
+
+        # 当前列名全转为小写，用于匹配
+        lower_cols = {col.lower(): col for col in self.df.columns}
+
+        for en, zh in mapping.items():
+            if en in lower_cols and zh not in self.df.columns:
+                self.df.rename(columns={lower_cols[en]: zh}, inplace=True)
+
+        required_cols = ["日期", "开盘", "收盘", "最低", "最高", "成交量"]
+        missing = [c for c in required_cols if c not in self.df.columns]
+        if missing:
+            raise ValueError(f"缺少必要列: {missing}")
 
     def _prepare_data(self):
         """ 处理数据：提取 K 线数据、计算移动均线、设置成交量颜色 """
