@@ -21,5 +21,5 @@ from . import collect
 from . import util
 
 from .collect import *
-from .util import get_code_id, trans_num  # 替换为你的函数名
+from .util import get_code_id, trans_num, lock_string, unlock_string
 from .chart import stock_chart
